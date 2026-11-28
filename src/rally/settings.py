@@ -3,6 +3,7 @@
 Platform concern only (AGENTS.md §3, P): no business rule lives here.
 """
 import os
+import sys
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -130,7 +131,12 @@ TEMPLATES = [
 # Everything below is off in development and on in a deployment, so a developer runs
 # the same code without fighting HTTPS redirects on localhost.
 
-if not DEBUG:
+# `manage.py test` runs with DEBUG forced off, and Django replaces ALLOWED_HOSTS with
+# ["testserver"] for the duration. Guards meant for a deployment must not fire there, or
+# CI cannot run the suite at all — which is exactly what happened when they were added.
+_RUNNING_TESTS = "test" in sys.argv[1:2] or bool(os.environ.get("RALLY_TESTING"))
+
+if not DEBUG and not _RUNNING_TESTS:
     # A deployment that forgets RALLY_SECRET_KEY would otherwise run on the key that
     # is published in this repository, and anybody could forge a session cookie. Fail
     # at boot, loudly, rather than start and be quietly insecure.
@@ -165,8 +171,10 @@ if not DEBUG:
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {
+        # Hashed names need a manifest, which only exists after collectstatic. In
+        # development and under test there is none, so plain storage is used.
         "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"
-        if not DEBUG
+        if not DEBUG and not _RUNNING_TESTS
         else "django.contrib.staticfiles.storage.StaticFilesStorage"
     },
 }

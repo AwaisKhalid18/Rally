@@ -49,6 +49,10 @@ jobs:
     env:
       RALLY_SECRET_KEY: ci-only-not-a-secret
       RALLY_DEBUG: "0"
+      # DEBUG is off here, and with it off the app refuses to start without a
+      # hostname (ADR-009) - the same guard a deployment gets. CI is a deployment
+      # of sorts, so it names one rather than being exempted.
+      RALLY_ALLOWED_HOSTS: 127.0.0.1,localhost,testserver
       RALLY_DB_HOST: 127.0.0.1
       RALLY_DB_PORT: "5432"
       RALLY_DB_NAME: rally
