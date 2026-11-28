@@ -115,6 +115,50 @@ Seeded players cannot be signed in as: their passwords are deliberately unusable
 nobody signs in as a synthetic player. They exist so search has 10,000 profiles to work
 against.
 
+## Deploying it (ADR-009)
+
+`manage.py runserver` is a development server. It also serves `/static/`, but **only
+while `DEBUG` is on** — run it with `RALLY_DEBUG=0` and the stylesheet 404s, so the
+site renders as unstyled HTML. A deployment therefore uses a real WSGI server and lets
+WhiteNoise serve the collected files:
+
+    .\ops\serve.ps1
+
+That script collects static files, applies migrations and starts **waitress**. It
+refuses to start without `RALLY_SECRET_KEY` or `RALLY_ALLOWED_HOSTS`, because the
+development key is published in this repository and anybody holding it can forge a
+session cookie.
+
+    $env:RALLY_SECRET_KEY = python -c "import secrets;print(secrets.token_urlsafe(64))"
+    .\ops\serve.ps1 -Listen 0.0.0.0:8000 -AllowedHosts "rally.example.com" -SslRedirect
+
+Keep the same secret key across restarts, or every session is logged out. With
+`RALLY_DEBUG=0` the app also turns on HSTS, secure cookies and `nosniff`, and trusts
+`X-Forwarded-Proto` so it works behind a TLS-terminating proxy.
+
+The **worker is a separate process** and nothing emails without it:
+
+    .venv\Scripts\python manage.py run_worker
+
+### Backing it up
+
+    .\opsackup.ps1                  # a verified pg_dump, keeping the last 10
+    .\opsackup.ps1 -Restore <file>  # put one back
+
+A dump holds real players' email addresses, so it is git-ignored and should be treated
+as private.
+
+### Still open before a real release
+
+- **Where it is hosted** is undecided (AGENTS.md §9). ADR-009 makes Rally deployable
+  anywhere that runs Python; TLS, the hostname and backups off-machine belong to that
+  decision.
+- **NFR-01 has not been verified** at 100 concurrent users. The figures in the S16
+  evidence were measured against the development server, which saturates around 25;
+  they should be re-taken under waitress.
+- **FR-16 to FR-18 (favorites, compare, saved searches), in-app chat and the venue
+  list are ahead of the Final Validated PRD.** See each module's README.
+
 ## Checks
 
     python tools/check_module_graph.py        # declared dependency graph

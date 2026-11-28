@@ -5,8 +5,37 @@ Platform concern only (AGENTS.md §3, P): no business rule lives here.
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 BASE_DIR = Path(__file__).resolve().parent.parent.parent  # repository root
 SRC_DIR = BASE_DIR / "src"
+
+
+def _load_dotenv(path: Path) -> None:
+    """Read `.env` into the environment, if it is there.
+
+    Standard library only: `requirements.txt` may not grow without an approved ADR
+    (AGENTS.md rule 10), so there is no python-dotenv.
+
+    A real environment variable always wins, so CI and the deployed service keep
+    injecting their own settings and a developer's `.env` can never override them.
+    The file holds the database password and is git-ignored; secrets are injected and
+    never committed (AGENTS.md §10).
+    """
+    if not path.is_file():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        name, _, value = line.partition("=")
+        name = name.strip()
+        value = value.strip().strip('"').strip("'")
+        if name and name not in os.environ:
+            os.environ[name] = value
+
+
+_load_dotenv(BASE_DIR / ".env")
 
 
 def _env(name: str, default: str = "") -> str:
@@ -19,9 +48,14 @@ def _flag(name: str, default: str = "0") -> bool:
 
 # --- Core -------------------------------------------------------------------
 
-SECRET_KEY = _env("RALLY_SECRET_KEY", "dev-only-not-a-secret-change-me")
+_DEV_SECRET_KEY = "dev-only-not-a-secret-change-me"
+_DEV_ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
+
+SECRET_KEY = _env("RALLY_SECRET_KEY", _DEV_SECRET_KEY)
 DEBUG = _flag("RALLY_DEBUG", "1")
-ALLOWED_HOSTS = [h.strip() for h in _env("RALLY_ALLOWED_HOSTS", "127.0.0.1,localhost").split(",") if h.strip()]
+ALLOWED_HOSTS = [
+    h.strip() for h in _env("RALLY_ALLOWED_HOSTS", ",".join(_DEV_ALLOWED_HOSTS)).split(",") if h.strip()
+]
 
 ROOT_URLCONF = "rally.urls"
 WSGI_APPLICATION = "rally.wsgi.application"
@@ -58,6 +92,11 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Serves STATIC_ROOT from inside the app, so static files need no second server
+    # and no CDN — which is how ADR-008 S-07 ("every style is served by the app")
+    # becomes true in production. ADR-009. It must sit directly after
+    # SecurityMiddleware, and it does nothing while runserver is serving statics.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -85,6 +124,52 @@ TEMPLATES = [
         },
     },
 ]
+
+# --- Serving and hardening (ADR-009) ----------------------------------------
+#
+# Everything below is off in development and on in a deployment, so a developer runs
+# the same code without fighting HTTPS redirects on localhost.
+
+if not DEBUG:
+    # A deployment that forgets RALLY_SECRET_KEY would otherwise run on the key that
+    # is published in this repository, and anybody could forge a session cookie. Fail
+    # at boot, loudly, rather than start and be quietly insecure.
+    if SECRET_KEY == _DEV_SECRET_KEY:
+        raise ImproperlyConfigured(
+            "RALLY_SECRET_KEY is still the development default. Set a long random "
+            "value before running with RALLY_DEBUG=0."
+        )
+    # Unset, not "set to something I dislike": choosing localhost deliberately is a
+    # legitimate local production test, and refusing it would only teach people to
+    # work around the guard.
+    if not os.environ.get("RALLY_ALLOWED_HOSTS"):
+        raise ImproperlyConfigured(
+            "RALLY_ALLOWED_HOSTS is not set. Name the hostname this is served on, "
+            "even if that is 127.0.0.1 for a local test."
+        )
+
+    # Assume TLS in front. The hosting decision is still open (AGENTS.md §9), so these
+    # are the settings that are right wherever it lands.
+    SECURE_SSL_REDIRECT = _flag("RALLY_SSL_REDIRECT", "1")
+    SECURE_HSTS_SECONDS = int(_env("RALLY_HSTS_SECONDS", "31536000"))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = False  # deliberate: preloading is hard to undo
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+
+# Hashed, compressed filenames, so a stylesheet can be cached forever and still change
+# the moment it is edited. It also turns a reference to a missing file into a
+# collectstatic failure rather than a 404 a player meets (ADR-009).
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        if not DEBUG
+        else "django.contrib.staticfiles.storage.StaticFilesStorage"
+    },
+}
 
 # --- Database ---------------------------------------------------------------
 

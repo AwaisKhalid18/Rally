@@ -29,3 +29,9 @@ htmlcov/
 Thumbs.db
 .idea/
 .vscode/
+
+# Database dumps. They hold real players' email addresses, which rule 6 keeps
+# inside M1 - a dump in the repository would put them in everybody's clone.
+*.dump
+*.sql.gz
+ops/backups/

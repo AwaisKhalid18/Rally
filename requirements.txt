@@ -3,5 +3,10 @@
 Django==6.1.3
 psycopg[binary]==3.3.9
 
+# Serving it (ADR-009). Neither is a framework, a database or an external service:
+# both run in-process, so CON-01 still counts exactly one external service.
+waitress==3.0.2      # WSGI server; runs on Windows, where this is developed
+whitenoise==6.9.0    # serves STATIC_ROOT from the app, so S-07 holds with no CDN
+
 # Boundary tests (AGENTS.md §1, ADR-007)
 import-linter==2.17

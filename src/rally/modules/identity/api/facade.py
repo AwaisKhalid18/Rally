@@ -166,3 +166,14 @@ def seed_verified_accounts(emails: list[str], now=None) -> list[int]:
     unusable: nobody signs in as a seeded player.
     """
     return credentials.seed_verified_accounts(emails, now)
+
+
+def set_password(email: str, password: str):
+    """Replace an account's password. **Operator use only** (`manage.py set_password`).
+
+    Rally has no password reset (out of scope, AGENTS.md §7), so this is the way back
+    into an account whose password is lost. It is reached from the command line by
+    somebody who already has the database — it adds no route, no screen and nothing a
+    player can call.
+    """
+    return credentials.set_password(email, password)

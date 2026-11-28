@@ -13,6 +13,7 @@ from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
 
 from rally.core import clock
+from rally.core.logging import log_operation
 from rally.core.ports.outbox import EVENT_ACCOUNT_VERIFICATION_REQUESTED, RECIPIENT_KEY, append_outbox
 from rally.modules.identity.internal.models import Account
 
@@ -219,3 +220,43 @@ def seed_verified_accounts(emails: list[str], now=None) -> list[int]:
     ]
     Account.objects.bulk_create(accounts, batch_size=1000)
     return [account.pk for account in accounts]
+
+
+# --- Operator access ---------------------------------------------------------
+
+ACCOUNT_UNKNOWN = "No account with that email address."
+
+
+@dataclass(frozen=True)
+class PasswordChange:
+    error: str | None = None
+
+    @property
+    def ok(self) -> bool:
+        return self.error is None
+
+
+def set_password(raw_email: str, raw_password: str) -> PasswordChange:
+    """Replace an account's password. Operator use only (`manage.py set_password`).
+
+    Rally has no password reset (out of scope, AGENTS.md §7), so an account whose
+    password is forgotten is otherwise unreachable. This is reached from the command
+    line by somebody who already has the database; it adds no route and no screen.
+
+    The same length policy a registration applies holds here, and the password is
+    hashed by the same code. It is never logged (rule 6).
+    """
+    email = normalise_email(raw_email)
+    password = raw_password or ""
+
+    if len(password) < PASSWORD_MIN_LENGTH:
+        return PasswordChange(error=PASSWORD_TOO_SHORT)
+
+    account = Account.objects.filter(email=email).first()
+    if account is None:
+        return PasswordChange(error=ACCOUNT_UNKNOWN)
+
+    account.set_password(password)
+    account.save(update_fields=["password"])
+    log_operation("identity.set_password", "changed", account_id=account.pk)
+    return PasswordChange()
