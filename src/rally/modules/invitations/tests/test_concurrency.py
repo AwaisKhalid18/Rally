@@ -436,3 +436,83 @@ class AcceptRacesABlockTests(RaceCase):
         )
 
         self.assertTrue(safety.is_blocked_between(self.sender, self.recipient))
+
+
+class ADeadlockIsNotAFiveHundredTests(RaceCase):
+    """A-28. Two acceptances can deadlock inside the exclusion constraint's index.
+
+    It is rare - roughly one full suite run in eight - so it cannot be caught by
+    running the race again and hoping. The deadlock is injected instead, which tests
+    the thing that matters: that `accept()` turns it into a domain reason rather than
+    letting a raw OperationalError reach the player (AGENTS.md §5).
+    """
+
+    def test_a_deadlock_is_retried_and_answered_with_a_sentence(self):
+        from django.db import OperationalError
+
+        from rally.modules.invitations.internal import responding
+
+        invitation_id = self.send(self.sender, 18, 20)
+        real = responding._accept_once
+        calls = []
+
+        def deadlock_once(*args, **kwargs):
+            calls.append(1)
+            if len(calls) == 1:
+                raise OperationalError("deadlock detected\nDETAIL: Process 1 waits...")
+            return real(*args, **kwargs)
+
+        responding._accept_once = deadlock_once
+        self.addCleanup(setattr, responding, "_accept_once", real)
+
+        result = invitations.accept(invitation_id, self.recipient)
+
+        self.assertEqual(len(calls), 2, "it did not retry")
+        self.assertTrue(result.ok, result.error)
+        self.assertEqual(ConfirmedGame.objects.count(), 1)
+
+    def test_the_retry_sees_the_winners_game_and_refuses_politely(self):
+        """What happens in the real race: the loser's retry finds the committed game."""
+        from django.db import OperationalError
+
+        from rally.modules.invitations.internal import responding
+
+        first = self.send(self.sender, 18, 20)
+        second = self.send(self.other_sender, 19, 21)
+        real = responding._accept_once
+        calls = []
+
+        def deadlock_then_let_the_other_win(*args, **kwargs):
+            calls.append(1)
+            if len(calls) == 1:
+                # The winner commits while the loser is being thrown out.
+                invitations.accept(first, self.recipient)
+                raise OperationalError("deadlock detected")
+            return real(*args, **kwargs)
+
+        responding._accept_once = deadlock_then_let_the_other_win
+        self.addCleanup(setattr, responding, "_accept_once", real)
+
+        result = invitations.accept(second, self.recipient)
+
+        self.assertFalse(result.ok, "the overlapping game was accepted")
+        self.assertEqual(result.error, invitations.OVERLAPPING_GAME)
+        self.assertEqual(ConfirmedGame.objects.count(), 1)
+
+    def test_an_unrelated_database_error_is_not_swallowed(self):
+        """Only a deadlock is retried. Anything else must still surface."""
+        from django.db import OperationalError
+
+        from rally.modules.invitations.internal import responding
+
+        invitation_id = self.send(self.sender, 18, 20)
+        real = responding._accept_once
+
+        def broken(*args, **kwargs):
+            raise OperationalError("connection timeout expired")
+
+        responding._accept_once = broken
+        self.addCleanup(setattr, responding, "_accept_once", real)
+
+        with self.assertRaises(OperationalError):
+            invitations.accept(invitation_id, self.recipient)

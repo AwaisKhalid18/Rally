@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, OperationalError, transaction
 
 from rally.core import clock
 from rally.core.logging import log_operation
@@ -55,6 +55,16 @@ OVERLAPPING_GAME = "You already have a confirmed game that overlaps that time."
 # The constraint added in migration 0003. Its name is matched so that a genuine, unrelated
 # integrity error is re-raised rather than silently reported as an overlap.
 OVERLAP_CONSTRAINT = "game_participant_no_overlap"
+
+# PostgreSQL's own word for it. Two acceptances inserting participant rows at the same
+# instant can deadlock inside the exclusion constraint's index, and PostgreSQL aborts
+# one of them. The invariant is never in danger - that is the constraint doing its job -
+# but the loser's transaction is dead, so the savepoint above cannot rescue it and a
+# raw OperationalError would reach the player as a 500. AGENTS.md §5 is explicit that a
+# rejected accept returns the domain reason and never a raw database error, so the whole
+# transaction is retried once: by then the winner has committed and the ordinary
+# overlap check answers cleanly.
+DEADLOCK = "deadlock detected"
 
 
 @dataclass(frozen=True)
@@ -111,6 +121,27 @@ def _overlapping_game_exists(account_ids, starts_at, ends_at) -> bool:
 
 
 def accept(invitation_id: int, account_id: int) -> ResponseResult:
+    """Accept an invitation, retrying once if the database deadlocks.
+
+    A deadlock is not a failure of the rules: it means two acceptances reached the
+    exclusion constraint together and PostgreSQL broke the tie. The retry re-reads
+    everything under a fresh transaction, so whichever acceptance lost now sees the
+    other's committed game and is refused with a sentence (ASR-08, ADR-004).
+    """
+    try:
+        return _accept_once(invitation_id, account_id)
+    except OperationalError as raised:
+        if DEADLOCK not in str(raised).lower():
+            raise
+        log_operation(
+            "invitation.accept", "retrying", invitation_id=invitation_id, reason="deadlock"
+        )
+    # Once only. A second deadlock would mean something other than this race, and
+    # retrying forever would turn a conflict into a hang.
+    return _accept_once(invitation_id, account_id)
+
+
+def _accept_once(invitation_id: int, account_id: int) -> ResponseResult:
     with transaction.atomic():
         invitation, error = _locked_for_response(invitation_id, account_id)
         if error:
