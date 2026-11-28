@@ -153,9 +153,30 @@ as private.
 - **Where it is hosted** is undecided (AGENTS.md §9). ADR-009 makes Rally deployable
   anywhere that runs Python; TLS, the hostname and backups off-machine belong to that
   decision.
-- **NFR-01 has not been verified** at 100 concurrent users. The figures in the S16
-  evidence were measured against the development server, which saturates around 25;
-  they should be re-taken under waitress.
+- **NFR-01 is not met at 100 concurrent users, and the reason is known.** Measured
+  under waitress with `DEBUG=0` against the 10,000-profile dataset:
+
+  | Concurrent users | p95 | Throughput | Errors | NFR-01 (p95 ≤ 2 s) |
+  | --- | --- | --- | --- | --- |
+  | 20 | **0.864 s** | 27.3 req/s | 0 | **met** |
+  | 40 | 4.085 s | 14.8 req/s | 0 | not met |
+  | 60 | 6.132 s | 14.4 req/s | 0 | not met |
+  | 100 | 4.715 s | 21.6 req/s | 0 | not met |
+
+  **Nothing fails** — there are no errors at any level, and raising waitress from 8
+  threads to 32 changed nothing. The ceiling is throughput, not concurrency: one
+  Python process serves roughly 15–27 requests a second whatever the thread count,
+  because the GIL serialises the work. M4's query is not the problem; it runs in
+  **32 ms (p95 74 ms)** for a full page of 50 results over 10,011 profiles.
+
+  So a single process meets NFR-01 to about **20–25 concurrent users**, and 100 needs
+  roughly four to five processes behind a balancer. That is a deployment decision, and
+  it belongs with the hosting one.
+
+  Caveat worth stating in the report: this was measured on one Windows laptop that was
+  also running PostgreSQL *and* the load generator, which competes for the same CPU.
+  The real figure on a dedicated host will be better; the shape of the curve will not
+  change.
 - **FR-16 to FR-18 (favorites, compare, saved searches), in-app chat and the venue
   list are ahead of the Final Validated PRD.** See each module's README.
 
