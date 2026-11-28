@@ -1,11 +1,23 @@
 {% extends "base.html" %}
 {% block title %}Rally{% endblock %}
 {% block content %}
-<h1>Welcome back</h1>
+
+<section class="hero">
+  <span class="eyebrow">Made for your next match</span>
+  <h1>Your next game is closer than you think.</h1>
+  <p>Find badminton players near you who match your schedule and playing level.</p>
+  <p class="actions">
+    <a class="button" href="{% url 'search' %}">Find players</a>
+    <a class="link-button" href="{% url 'games' %}">Explore upcoming games</a>
+  </p>
+</section>
 
 {% if viewer.verification_notice %}
   <p class="notice">{{ viewer.verification_notice }}</p>
 {% endif %}
+
+<span class="eyebrow">Everything in one place</span>
+<h2>Welcome back</h2>
 
 <ul class="home-links">
   <li><a href="{% url 'profile' %}">Your profile</a> — display name, playing level and general area</li>
@@ -21,5 +33,13 @@
   <li><a href="{% url 'notifications' %}">Your notifications</a> — who answered, and whether the email went out</li>
 </ul>
 
-<p class="lead">Searching for a partner and sending invitations arrive in the next slices.</p>
+<section class="band">
+  <span class="eyebrow">Simple by design</span>
+  <h2>From free evening to first serve.</h2>
+  <p>Say when you are free, find someone whose times overlap yours, and send an
+  invitation. Accepting it confirms the game for both of you — no group chats, no
+  waiting to hear back from the same four people.</p>
+  <p class="actions"><a class="button" href="{% url 'availability' %}">Set your playing times</a></p>
+</section>
+
 {% endblock %}

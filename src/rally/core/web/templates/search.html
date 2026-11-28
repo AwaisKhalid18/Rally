@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Find a player{% endblock %}
 {% block content %}
-<h1>Find a player</h1>
+<span class="eyebrow">Plan a game</span>
+<h1>Find your playing partner</h1>
 <p class="lead">Say when and where you want to play. Rally shows players whose available
 times overlap yours, nearest first.</p>
 
@@ -61,7 +62,8 @@ times overlap yours, nearest first.</p>
 </form>
 
 {% if searched and not errors %}
-  <h2>Results</h2>
+  <span class="eyebrow">Currently nearby</span>
+  <h2>Players who match your game</h2>
   {% if results %}
     {# Comparing is a read and stores nothing, so the selection travels in the query
        string (architecture 16.5). The form sits OUTSIDE the cards and the checkboxes
@@ -73,11 +75,9 @@ times overlap yours, nearest first.</p>
         <li class="result-card">
           <h3><a href="{% url 'player_profile' player.account_id %}">{{ player.display_name }}</a></h3>
           <p class="result-facts">
-            <span class="level">{{ player.playing_level }}</span> ·
-            <span class="area">{{ player.area_name }}</span> ·
-            <span class="distance">
-              {% if player.distance_text %}{{ player.distance_text }}{% else %}{{ player.distance_reason }}{% endif %}
-            </span>
+            <span class="level">{{ player.playing_level }}</span>
+            <span class="area">{{ player.area_name }}</span>
+            <span class="distance">{% if player.distance_text %}{{ player.distance_text }}{% else %}{{ player.distance_reason }}{% endif %}</span>
           </p>
           <p class="result-times">Available:
             {% for slot in player.slots %}{{ slot.summary }}{% if not forloop.last %}; {% endif %}{% endfor %}
@@ -88,6 +88,7 @@ times overlap yours, nearest first.</p>
               Compare
             </label>
             <a class="button" href="{% url 'invitation_new' player.account_id %}">Invite</a>
+            <a class="button button--ghost" href="{% url 'player_profile' player.account_id %}">View profile</a>
             {% include "_favorite_action.html" with account_id=player.account_id back_to=request.get_full_path is_favorited=player.is_favorited %}
             {% include "_safety_actions.html" with account_id=player.account_id back_to=request.get_full_path %}
           </p>

@@ -1,27 +1,65 @@
 /* Rally — one hand-written stylesheet (ADR-008 S-03).
-   Mobile first, system fonts, design tokens, no framework, no build step, no web font. */
+   Mobile first, system fonts, design tokens, no framework, no build step, no CDN.
+
+   The palette is sampled from the agreed design: a near-black forest green, a lime
+   accent, and a warm off-white page. Everything else is derived from those.
+
+   NOTE ON TYPE. The design's headings are a tight grotesque. S-03 forbids web fonts
+   and S-07 forbids loading anything from a CDN, so the stack below is the closest
+   system equivalent, with the tracking and weight tuned to match the reference rather
+   than the font itself. Self-hosting the real face would satisfy S-07 but needs S-03
+   amended; recorded so the difference is deliberate. */
 
 :root {
-  --ink: #16191d;
-  --ink-soft: #55606b;
-  --paper: #ffffff;
-  --surface: #f4f6f8;
-  --line: #d7dde3;
-  --accent: #116149;
-  --accent-ink: #ffffff;
+  /* Greens, darkest first. The hero, the mid band and the footer are three distinct
+     shades in the design, not one colour at three opacities. */
+  --forest: #08271f;
+  --forest-band: #123d32;
+  --forest-footer: #0d2e26;
+  --green: #247a52;
+  --green-deep: #1b5f40;
+
+  --lime: #d9f36a;
+  --lime-deep: #c3dd54;
+  --lime-ink: #0d2e26;
+
+  --paper: #fffefb;
+  --surface: #f7f7f2;
+  --surface-sunk: #eef1ec;
+  --line: #e4e8e3;
+  --line-strong: #d3dad6;
+
+  --ink: #10211b;
+  --ink-soft: #5c6b64;
+  --ink-faint: #8a968f;
+  --on-dark: #f4f7f2;
+  --on-dark-soft: #a9bcb2;
+
   --danger: #9a2a21;
+  --danger-bg: #fdf1f0;
   --notice: #7a5a00;
+  --notice-bg: #fdf8e8;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 1rem;
   --space-4: 1.5rem;
   --space-5: 2.5rem;
+  --space-6: 4rem;
 
-  --radius: 8px;
-  --measure: 34rem;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --radius-pill: 999px;
+  --measure: 64rem;
+  --measure-prose: 34rem;
 
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --shadow-card: 0 1px 2px rgba(8, 39, 31, 0.04), 0 8px 24px rgba(8, 39, 31, 0.06);
+  --shadow-float: 0 2px 6px rgba(8, 39, 31, 0.06), 0 18px 48px rgba(8, 39, 31, 0.12);
+
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system,
+          "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI Semibold", "Segoe UI",
+                  system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -32,192 +70,507 @@ body {
   color: var(--ink);
   font-family: var(--font);
   font-size: 1rem;
-  line-height: 1.55;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
 }
+
+/* ---------------------------------------------------------------- type ---- */
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.022em;
+  line-height: 1.12;
+  color: var(--ink);
+  margin: 0 0 var(--space-3);
+}
+
+h1 { font-size: clamp(1.9rem, 5.5vw, 2.9rem); font-weight: 700; }
+h2 { font-size: clamp(1.45rem, 3.6vw, 2.05rem); font-weight: 700; }
+h3 { font-size: 1.0625rem; font-weight: 650; letter-spacing: -0.012em; }
+
+p { margin: 0 0 var(--space-3); }
+
+a { color: var(--green); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+a:hover { color: var(--green-deep); }
+
+/* The small dashed label above a heading, lifted from the design. */
+.eyebrow {
+  display: block;
+  margin: 0 0 var(--space-2);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+.eyebrow::before { content: "— "; }
+.on-dark .eyebrow, .hero .eyebrow { color: var(--lime); }
+
+.lead { color: var(--ink-soft); margin-top: 0; max-width: var(--measure-prose); }
+.hint { margin: var(--space-1) 0 0; font-size: 0.8125rem; color: var(--ink-faint); }
+.aside { margin-top: var(--space-5); color: var(--ink-soft); font-size: 0.9375rem; }
+
+/* -------------------------------------------------------------- chrome ---- */
 
 .site-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-3);
-  background: var(--paper);
-  border-bottom: 1px solid var(--line);
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-3);
 }
 
-.brand { font-weight: 700; font-size: 1.125rem; color: var(--accent); text-decoration: none; letter-spacing: 0.01em; }
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.1875rem;
+  letter-spacing: -0.02em;
+  color: var(--forest);
+  text-decoration: none;
+}
+/* The shuttle mark: drawn in CSS, so no image and nothing to load. */
+.brand::before {
+  content: "";
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50% 50% 50% 4px;
+  background: var(--green);
+  box-shadow: inset -3px -3px 0 var(--lime);
+}
+
+.nav-link {
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  font-weight: 550;
+  text-decoration: none;
+  padding: var(--space-1) 0;
+  white-space: nowrap;
+}
+.nav-link:hover { color: var(--forest); }
+.nav-link:first-of-type { margin-left: auto; }
+.nav-link--tight { margin-left: var(--space-3); }
+
+.site-header form { background: none; border: 0; padding: 0; margin: 0; }
+.site-header .sign-out { margin-left: var(--space-3); }
+
+.badge {
+  display: inline-block;
+  min-width: 1.35em;
+  padding: 0.05rem 0.4rem;
+  margin-left: 0.3rem;
+  border-radius: var(--radius-pill);
+  background: var(--green);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-align: center;
+  vertical-align: 1px;
+}
 
 .page {
   max-width: var(--measure);
   margin: 0 auto;
-  padding: var(--space-4) var(--space-3) var(--space-5);
+  padding: var(--space-4) var(--space-3) var(--space-6);
 }
 
-h1 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 var(--space-3); }
-.lead { color: var(--ink-soft); margin-top: 0; }
-.aside { margin-top: var(--space-4); color: var(--ink-soft); }
+.site-footer {
+  background: var(--forest-footer);
+  color: var(--on-dark-soft);
+  font-size: 0.875rem;
+  margin-top: var(--space-6);
+}
+.site-footer p {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-3);
+}
 
-form { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-4); }
-.site-header form { background: none; border: 0; padding: 0; }
+/* ---------------------------------------------------------------- hero ---- */
 
-.field { margin-bottom: var(--space-4); }
-label { display: block; font-weight: 600; margin-bottom: var(--space-1); }
+.hero {
+  background: var(--forest);
+  color: var(--on-dark);
+  border-radius: var(--radius);
+  padding: var(--space-5) var(--space-4) var(--space-6);
+  margin-bottom: var(--space-5);
+}
+.hero h1 { color: #fff; max-width: 18ch; }
+.hero p { color: var(--on-dark-soft); max-width: 44ch; }
+.hero .actions { margin-top: var(--space-4); }
 
-input[type="text"], input[type="password"], input[type="email"] {
-  width: 100%;
-  padding: 0.6rem 0.7rem;
+/* A dark full-width band, used for the "how it works" and closing sections. */
+.band {
+  background: var(--forest-band);
+  color: var(--on-dark);
+  border-radius: var(--radius);
+  padding: var(--space-5) var(--space-4);
+  margin: var(--space-5) 0;
+}
+.band h2 { color: #fff; max-width: 16ch; }
+.band p { color: var(--on-dark-soft); }
+.band a { color: var(--lime); }
+
+/* -------------------------------------------------------------- buttons ---- */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1.15rem;
+  border: 1px solid var(--green);
+  border-radius: var(--radius-pill);
+  background: var(--green);
+  color: #fff;
   font: inherit;
-  color: inherit;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+.button:hover { background: var(--green-deep); border-color: var(--green-deep); color: #fff; }
+
+/* The lime call to action, on dark only, exactly as in the design. */
+.hero .button, .band .button {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: var(--lime-ink);
+}
+.hero .button:hover, .band .button:hover {
+  background: var(--lime-deep);
+  border-color: var(--lime-deep);
+  color: var(--lime-ink);
+}
+
+/* The quiet outlined button the cards use. */
+.button--ghost {
+  background: transparent;
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.button--ghost:hover { background: var(--surface-sunk); border-color: var(--ink-faint); color: var(--ink); }
+
+.link-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 0.9375rem;
+  color: var(--green);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.link-button:hover { color: var(--green-deep); }
+.hero .link-button, .band .link-button, .site-header .link-button { color: inherit; }
+.hero .link-button, .band .link-button { color: var(--lime); }
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+/* --------------------------------------------------------------- forms ---- */
+
+form {
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: var(--radius);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-card);
 }
-input:focus-visible, button:focus-visible, a:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
+/* Forms that are only a button never look like a panel. */
+form.inline, .site-header form, .read-all, .message-form { box-shadow: none; }
+form.inline { background: none; border: 0; padding: 0; display: inline; }
+
+.field { margin-bottom: var(--space-3); }
+.field:last-of-type { margin-bottom: var(--space-4); }
+
+label, .label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  color: var(--ink-soft);
 }
 
-.hint { margin: var(--space-1) 0 0; font-size: 0.875rem; color: var(--ink-soft); }
-.error { margin: var(--space-1) 0 0; font-size: 0.875rem; color: var(--danger); font-weight: 600; }
-.errors { margin: 0 0 var(--space-3); padding-left: 1.1rem; color: var(--danger); font-weight: 600; }
-.notice { background: #fff8e2; border: 1px solid #e8d79a; border-radius: var(--radius); padding: var(--space-3); color: var(--notice); }
-
-.button {
-  display: inline-block;
-  padding: 0.65rem 1.1rem;
+input[type="text"], input[type="email"], input[type="password"],
+input[type="date"], input[type="time"], input[type="number"],
+select, textarea {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink);
   font: inherit;
-  font-weight: 600;
-  color: var(--accent-ink);
-  background: var(--accent);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius);
-  cursor: pointer;
+  font-size: 0.9375rem;
 }
-.link-button { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; text-decoration: underline; }
+input:focus, select:focus, textarea:focus {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+  border-color: var(--green);
+}
+textarea { resize: vertical; }
+
+.choice {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  color: var(--ink);
+}
+.choice input { width: auto; margin-right: var(--space-2); }
+
+fieldset.field {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+}
+fieldset.field legend { padding: 0 var(--space-2); }
+
+.error { margin: var(--space-1) 0 0; font-size: 0.8125rem; color: var(--danger); font-weight: 600; }
+.errors {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-2) 1.9rem;
+  border-radius: var(--radius-sm);
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.notice {
+  background: var(--notice-bg);
+  border: 1px solid #efe2bb;
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+  color: var(--notice);
+}
 
 .messages { list-style: none; margin: 0 0 var(--space-4); padding: 0; }
-.message { background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--radius); padding: var(--space-3); }
+.message {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--green);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.message--error { border-left-color: var(--danger); color: var(--danger); }
+.message--success { border-left-color: var(--green); }
 
-.site-footer { max-width: var(--measure); margin: 0 auto; padding: 0 var(--space-3) var(--space-5); color: var(--ink-soft); font-size: 0.875rem; }
+/* ---------------------------------------------------------------- cards ---- */
 
-@media (min-width: 40rem) {
-  h1 { font-size: 1.875rem; }
-  .page { padding-top: var(--space-5); }
+.results, .invitations, .games, .favorites, .saved-searches,
+.conversations, .blocked, .notifications {
+  list-style: none;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
 }
 
-/* Notifications (S10). An unread line is marked twice - a rule and a word - so the
-   state does not depend on colour alone. */
-.nav-link { margin-left: auto; color: var(--accent); font-weight: 600; text-decoration: none; }
-.badge {
-  display: inline-block; min-width: 1.4em; padding: 0 0.35em; margin-left: var(--space-1);
-  border-radius: 999px; background: var(--accent); color: var(--accent-ink);
-  font-size: 0.75rem; text-align: center;
+/* Search results sit in a responsive grid, three up on a wide screen, as designed. */
+.results { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+
+.result-card, .invitation, .game, .favorite, .saved-search,
+.conversation, .blocked-player, .notification {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-card);
 }
-.site-header .nav-link + form { margin-left: var(--space-3); }
-.notifications { list-style: none; margin: 0; padding: 0; }
-.notification {
-  background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--line);
-  border-radius: var(--radius); padding: var(--space-3); margin-bottom: var(--space-3);
+
+.result-card h3 { margin-bottom: var(--space-1); }
+.result-card h3 a { color: var(--ink); text-decoration: none; }
+.result-card h3 a:hover { color: var(--green); text-decoration: underline; }
+
+.result-facts, .favorite-facts, .game-meta, .saved-search-facts,
+.notification-meta, .conversation-meta, .invitation-facts-inline {
+  margin: 0 0 var(--space-2);
+  font-size: 0.875rem;
+  color: var(--ink-soft);
 }
-.notification--unread { border-left-color: var(--accent); }
+.result-times, .favorite-times { margin: 0 0 var(--space-3); font-size: 0.875rem; color: var(--ink-soft); }
+
+.result-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin: var(--space-3) 0 0;
+}
+.result-actions .button { flex: 0 0 auto; }
+
+/* The small pills: level, area, distance, status. */
+.level, .area, .distance, .when, .venue, .day {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  margin: 0 0.25rem 0.25rem 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunk);
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 550;
+}
+.distance { background: #eaf3e4; color: #35603f; }
+
+.status {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunk);
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.status--pending { background: #fdf3da; color: #7a5a00; }
+.status--accepted, .status--confirmed { background: var(--lime); color: var(--lime-ink); }
+.status--declined, .status--cancelled, .status--expired { background: #f3e7e6; color: var(--danger); }
+.status--played { background: var(--surface-sunk); color: var(--ink-soft); }
+
+.slots { margin: 0; padding-left: 1.1rem; }
+.slot { font-size: 0.875rem; color: var(--ink-soft); }
+
+/* Definition lists on the detail pages read as a neat two-column table. */
+.invitation-facts, .player-facts {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-card);
+  margin: 0 0 var(--space-4);
+  display: grid;
+  grid-template-columns: minmax(8rem, max-content) 1fr;
+  gap: var(--space-2) var(--space-4);
+}
+.invitation-facts dt, .player-facts dt {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  color: var(--ink-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.invitation-facts dd, .player-facts dd { margin: 0; }
+
+.home-links { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.home-links li {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+.home-links a { font-weight: 650; color: var(--forest); text-decoration: none; }
+.home-links a:hover { color: var(--green); text-decoration: underline; }
+
+/* ------------------------------------------------------- feature extras ---- */
+
+.favorite--unavailable { border-style: dashed; color: var(--ink-soft); }
+.saved-search--stale { border-style: dashed; }
+
+.safety-actions { display: inline-flex; align-items: center; gap: var(--space-3); }
+.safety-actions form.inline { display: inline; }
+.safety-line { color: var(--ink-faint); font-size: 0.875rem; margin-top: var(--space-4); }
+.blocked-name { font-weight: 650; }
+.blocked-player { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); }
+.blocked-player form.inline { margin-left: auto; }
+
+.notification--unread { border-left: 3px solid var(--green); }
 .notification-text { margin: 0 0 var(--space-1); }
-.notification-meta { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); font-size: 0.875rem; color: var(--ink-soft); }
-.unread-flag { font-weight: 700; color: var(--accent); }
+.notification-meta { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.unread-flag { color: var(--green); font-weight: 700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.email-status { color: var(--ink-faint); }
 .email-status--failed { color: var(--danger); }
 .read-all { background: none; border: 0; padding: 0; }
 
-/* Confirmed games (S11). A cancelled game is shown, not hidden: it is history. */
-.games { list-style: none; margin: 0 0 var(--space-4); padding: 0; }
-.game {
-  background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--accent);
-  border-radius: var(--radius); padding: var(--space-3); margin-bottom: var(--space-3);
-}
-.game--cancelled, .game--played { border-left-color: var(--line); }
-.game-who { margin: 0 0 var(--space-1); font-weight: 600; }
-.game-meta { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); font-size: 0.875rem; color: var(--ink-soft); }
-.status--cancelled { color: var(--danger); }
-.actions { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
-.actions form.inline { background: none; border: 0; padding: 0; }
-
-/* Safety (S12). Block and report sit beside Invite, quieter than it: they are there
-   when needed and never the obvious thing to press. */
-.safety-actions { display: inline-flex; align-items: center; gap: var(--space-3); margin-left: var(--space-3); }
-.safety-actions form.inline { background: none; border: 0; padding: 0; display: inline; }
-.safety-line { color: var(--ink-soft); font-size: 0.875rem; margin-top: var(--space-4); }
-.blocked { list-style: none; margin: 0 0 var(--space-4); padding: 0; }
-.blocked-player {
-  background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: var(--space-3); margin-bottom: var(--space-2);
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3);
-}
-.blocked-name { font-weight: 600; }
-.blocked-player form.inline { background: none; border: 0; padding: 0; margin-left: auto; }
-.choice { display: block; font-weight: 400; margin-bottom: var(--space-1); }
-.choice input { margin-right: var(--space-2); }
-.label { display: block; font-weight: 600; margin-bottom: var(--space-1); }
-textarea { width: 100%; font: inherit; padding: var(--space-2); border: 1px solid var(--line); border-radius: var(--radius); }
-
-/* Favorites (S13). An entry whose account cannot be resolved is dimmed but still
-   present and still removable - never silently dropped. */
-.favorites { list-style: none; margin: 0 0 var(--space-4); padding: 0; }
-.favorite {
-  background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: var(--space-3); margin-bottom: var(--space-3);
-}
-.favorite h3 { margin: 0 0 var(--space-1); font-size: 1rem; }
-.favorite--unavailable { color: var(--ink-soft); border-style: dashed; }
-.favorite-facts, .favorite-times { margin: 0 0 var(--space-1); font-size: 0.875rem; color: var(--ink-soft); }
-.favorite .result-actions { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin: var(--space-2) 0 0; }
-.favorite form.inline { background: none; border: 0; padding: 0; display: inline; }
-
-/* Compare (S14). The table scrolls sideways on a phone rather than reflowing, so the
-   columns stay side by side - which is the point of comparing. */
 .compare-scroll { overflow-x: auto; margin-bottom: var(--space-3); }
-.compare { border-collapse: collapse; width: 100%; min-width: 30rem; background: var(--paper); }
+.compare {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  min-width: 34rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
 .compare th, .compare td {
-  border: 1px solid var(--line); padding: var(--space-2); text-align: left;
-  vertical-align: top; font-size: 0.9375rem;
+  border-bottom: 1px solid var(--line);
+  padding: var(--space-3);
+  text-align: left;
+  vertical-align: top;
+  font-size: 0.9375rem;
 }
-.compare thead th { background: var(--surface); }
-.compare tbody th { background: var(--surface); font-weight: 600; white-space: nowrap; }
-.compare .slots { margin: 0; padding-left: 1.1rem; }
-.absent { color: var(--ink-soft); font-style: italic; }
+.compare tr:last-child th, .compare tr:last-child td { border-bottom: 0; }
+.compare thead th { background: var(--forest); color: #fff; font-family: var(--font-display); }
+.compare thead th a { color: var(--lime); }
+.compare tbody th { background: var(--surface); font-weight: 650; white-space: nowrap; color: var(--ink-soft); }
+.absent { color: var(--ink-faint); font-style: italic; }
+.compare-pick { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; font-weight: 550; }
+.compare-form { background: none; border: 0; padding: 0; box-shadow: none; display: flex; align-items: center; gap: var(--space-3); }
 
-/* Saved searches (S15). A search that cannot run is dimmed and says why, rather than
-   quietly disappearing or running for a day nobody asked for. */
-.saved-searches { list-style: none; margin: 0 0 var(--space-4); padding: 0; }
-.saved-search {
-  background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: var(--space-3); margin-bottom: var(--space-3);
-}
-.saved-search h3 { margin: 0 0 var(--space-1); font-size: 1rem; }
-.saved-search--stale { border-style: dashed; }
-.saved-search-facts { margin: 0 0 var(--space-2); font-size: 0.875rem; color: var(--ink-soft); }
-.saved-search .result-actions { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin: 0; }
-.saved-search form.inline { background: none; border: 0; padding: 0; display: inline; }
-fieldset.field { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-3); }
-fieldset.field legend { padding: 0 var(--space-2); }
-
-/* Messages (M9). A thread reads as a conversation: what you said is aligned away from
-   what they said, and marked in words as well, so it does not rely on position alone. */
-.nav-link--tight { margin-left: var(--space-3); }
-.conversations { list-style: none; margin: 0 0 var(--space-4); padding: 0; }
-.conversation {
-  background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--line);
-  border-radius: var(--radius); padding: var(--space-3); margin-bottom: var(--space-2);
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2);
-}
-.conversation--unread { border-left-color: var(--accent); }
-.conversation-link { text-decoration: none; color: inherit; flex: 1 1 14rem; }
-.conversation-who { display: block; font-weight: 600; color: var(--accent); }
+.conversation { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); }
+.conversation--unread { border-left: 3px solid var(--green); }
+.conversation-link { flex: 1 1 14rem; text-decoration: none; color: inherit; }
+.conversation-who { display: block; font-weight: 650; color: var(--forest); }
 .conversation-preview { display: block; color: var(--ink-soft); font-size: 0.875rem; }
-.conversation-meta { display: flex; align-items: center; gap: var(--space-2); font-size: 0.875rem; color: var(--ink-soft); }
-.thread { list-style: none; margin: 0 0 var(--space-4); padding: 0; }
+.conversation-meta { display: flex; align-items: center; gap: var(--space-2); }
+
+.thread { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: grid; gap: var(--space-2); }
 .message-bubble {
-  background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: var(--space-3); margin-bottom: var(--space-2); max-width: 32rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  border-bottom-left-radius: var(--radius-sm);
+  padding: var(--space-3);
+  max-width: 34rem;
 }
-.message-bubble--mine { margin-left: auto; background: var(--surface); border-color: var(--accent); }
+.message-bubble--mine {
+  margin-left: auto;
+  background: var(--forest);
+  border-color: var(--forest);
+  color: var(--on-dark);
+  border-bottom-left-radius: var(--radius);
+  border-bottom-right-radius: var(--radius-sm);
+}
 .message-body { margin: 0 0 var(--space-1); white-space: pre-wrap; }
-.message-meta { margin: 0; font-size: 0.8125rem; color: var(--ink-soft); }
+.message-meta { margin: 0; font-size: 0.75rem; color: var(--ink-faint); }
+.message-bubble--mine .message-meta { color: var(--on-dark-soft); }
 .message-form textarea { width: 100%; }
+
+.game-who { margin: 0 0 var(--space-1); font-weight: 650; }
+.game--cancelled, .game--played { opacity: 0.85; }
+
+/* ------------------------------------------------------------ responsive ---- */
+
+@media (min-width: 40rem) {
+  .page { padding-top: var(--space-5); }
+  .hero { padding: var(--space-6) var(--space-5); }
+  .band { padding: var(--space-6) var(--space-5); }
+  .home-links { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (min-width: 56rem) {
+  .invitation-facts, .player-facts { grid-template-columns: minmax(10rem, max-content) 1fr; }
+}
+
+/* Respect a reduced-motion preference: there is little motion here, but the
+   transitions on buttons are motion all the same. */
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}

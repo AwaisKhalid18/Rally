@@ -10,7 +10,9 @@
   <header class="site-header">
     <a class="brand" href="{% url 'home' %}">Rally</a>
     {% if viewer %}
-      <a class="nav-link" href="{% url 'conversations' %}">Messages{% if unread_messages %}
+      <a class="nav-link" href="{% url 'search' %}">Find players</a>
+      <a class="nav-link nav-link--tight" href="{% url 'games' %}">Games</a>
+      <a class="nav-link nav-link--tight" href="{% url 'conversations' %}">Messages{% if unread_messages %}
         <span class="badge">{{ unread_messages }}</span>{% endif %}</a>
       <a class="nav-link nav-link--tight" href="{% url 'notifications' %}">Notifications{% if unread_notifications %}
         <span class="badge">{{ unread_notifications }}</span>{% endif %}</a>

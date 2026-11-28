@@ -1,7 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Create your Rally account{% endblock %}
 {% block content %}
-<h1>Create your account</h1>
+<section class="hero">
+  <span class="eyebrow">Made for your next match</span>
+  <h1>One more player is all it takes.</h1>
+  <p>Find badminton players near you who match your schedule and playing level.</p>
+</section>
+
+<h2>Create your account</h2>
 <p class="lead">You need an account to search for a partner and to send invitations.</p>
 
 <form method="post" action="{% url 'register' %}" novalidate>
