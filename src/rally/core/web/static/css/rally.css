@@ -145,18 +145,22 @@ a:hover { color: var(--green-deep); }
 /* -------------------------------------------------------------- chrome ---- */
 
 .site-header {
+  /* One straight line: mark, navigation, then the switch and the account, hard right.
+     Nothing wraps - the middle section scrolls before the row breaks. */
   display: flex;
   align-items: center;
+  flex-wrap: nowrap;
   gap: var(--space-3);
   max-width: var(--measure);
   margin: 0 auto;
-  padding: var(--space-3) var(--space-3);
+  padding: var(--space-3);
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.5rem;
+  flex: none;
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 1.1875rem;
@@ -164,30 +168,126 @@ a:hover { color: var(--green-deep); }
   color: var(--forest);
   text-decoration: none;
 }
-/* The shuttle mark: drawn in CSS, so no image and nothing to load. */
-.brand::before {
-  content: "";
-  width: 1.4rem;
-  height: 1.4rem;
-  border-radius: 50% 50% 50% 4px;
-  background: var(--green);
-  box-shadow: inset -3px -3px 0 var(--lime);
+/* The mark: an inline SVG racket and shuttle, so it scales and loads with the page. */
+.brand-mark { width: 1.75rem; height: 1.75rem; flex: none; display: block; }
+.brand-mark-disc { fill: var(--green); }
+.brand-mark-shaft { stroke: var(--lime); stroke-width: 2.4; stroke-linecap: round; }
+.brand-mark-head { fill: none; stroke: var(--lime); stroke-width: 2.2; }
+.brand-mark-shuttle { fill: var(--paper); }
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: var(--space-3);
+  min-width: 0;
+  /* Takes the slack, which pins the account cluster to the right edge. */
+  margin-right: auto;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+.site-nav::-webkit-scrollbar { display: none; }
 
 .nav-link {
   color: var(--ink-soft);
   font-size: 0.9375rem;
   font-weight: 550;
   text-decoration: none;
-  padding: var(--space-1) 0;
   white-space: nowrap;
+  flex: none;
 }
 .nav-link:hover { color: var(--forest); }
-.nav-link:first-of-type { margin-left: auto; }
-.nav-link--tight { margin-left: var(--space-3); }
 
-.site-header form { background: none; border: 0; padding: 0; margin: 0; }
-.site-header .sign-out { margin-left: var(--space-3); }
+/* -- the right-hand end: switch, then account, both on the same line --------- */
+
+.header-end {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  flex: none;
+  gap: var(--space-2);
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  padding: 0.25rem 0.75rem 0.25rem 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+}
+
+/* The picture placeholder. There is no photo field in M2 and adding one would need an
+   artefact change, so the player's initials stand in - and the disc is drawn whether or
+   not there are initials to put in it, so the slot is always visibly there. */
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--forest-band);
+  color: var(--lime);
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.account-name {
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.account-name:hover { color: var(--green-deep); }
+
+/* A hairline between the name and sign out, so they read as two things on one line. */
+.account-divider {
+  width: 1px;
+  height: 1.1rem;
+  flex: none;
+  background: var(--line-strong);
+}
+
+/* Sign out is a POST, as every state change is (FE-9), so it is a real button in a
+   real form - styled down to look like the quiet link it ought to be. */
+.account-signout {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-faint);
+  font: inherit;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.account-signout:hover { color: var(--green-deep); text-decoration: underline; }
+
+.site-header form {
+  display: flex;
+  align-items: center;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  box-shadow: none;
+}
+
+/* On a narrow screen the navigation loses its words before the row ever breaks:
+   the account and the switch matter more than the labels, which stay reachable by
+   scrolling the middle section sideways. */
+@media (max-width: 52rem) {
+  .site-header { gap: var(--space-2); }
+  .brand-word { display: none; }
+  .account-name { max-width: 6rem; }
+}
 
 .badge {
   display: inline-block;
@@ -733,6 +833,7 @@ fieldset.field legend { padding: 0 var(--space-2); }
     color: var(--ink);
   }
   :root:not([data-theme="light"]) a,
+  :root:not([data-theme="light"]) .account { border-color: var(--line-strong); }
   :root:not([data-theme="light"]) .link-button,
   :root:not([data-theme="light"]) .home-links a,
   :root:not([data-theme="light"]) .conversation-who { color: var(--lime); }
@@ -783,6 +884,7 @@ fieldset.field legend { padding: 0 var(--space-2); }
 :root[data-theme="dark"] .home-links a,
 :root[data-theme="dark"] .conversation-who { color: var(--lime); }
 :root[data-theme="dark"] .brand { color: var(--ink); }
+:root[data-theme="dark"] .account { border-color: var(--line-strong); }
 :root[data-theme="dark"] .site-footer { background: #071612; }
 :root[data-theme="dark"] .status--accepted,
 :root[data-theme="dark"] .status--confirmed { background: var(--lime); color: var(--lime-ink); }
@@ -790,7 +892,8 @@ fieldset.field legend { padding: 0 var(--space-2); }
 
 /* The switch itself. */
 .theme-toggle {
-  margin-left: var(--space-3);
+  flex: none;
+  white-space: nowrap;
   padding: 0.3rem 0.7rem;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-pill);

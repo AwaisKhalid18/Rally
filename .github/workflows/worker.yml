@@ -45,6 +45,11 @@ jobs:
       RALLY_ALLOWED_HOSTS: worker.invalid
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       RALLY_TIME_ZONE: Asia/Karachi
+      # The worker composes the verification link, so the public address of the site
+      # has to be known HERE, not on the web service. Without it the link falls back
+      # to http://127.0.0.1:8000 - which points at the reader's own machine, so the
+      # mail arrives and the link is dead.
+      RALLY_SITE_URL: ${{ secrets.RALLY_SITE_URL }}
       # Email is only actually sent when both of these are set; otherwise the console
       # backend prints it into the job log and nothing leaves GitHub (G-14).
       RALLY_EMAIL_LIVE: ${{ secrets.RALLY_EMAIL_LIVE }}

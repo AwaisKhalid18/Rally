@@ -121,6 +121,7 @@ TEMPLATES = [
                 "rally.core.web.context.viewer",
                 "rally.core.web.context.unread_notifications",
                 "rally.core.web.context.unread_messages",
+                "rally.core.web.context.account_summary",
             ],
         },
     },
@@ -294,6 +295,23 @@ if _flag("RALLY_EMAIL_LIVE", "0"):
     EMAIL_HOST_USER = _env("RALLY_SMTP_USER")
     EMAIL_HOST_PASSWORD = _env("RALLY_SMTP_PASSWORD")
     EMAIL_TIMEOUT = int(_env("RALLY_SMTP_TIMEOUT", "10"))
+
+    # Live email with a localhost link is the worst of both worlds: the message is
+    # really delivered, to a real stranger, and the link in it points at their own
+    # machine. Nothing in the app can detect that afterwards, so refuse at boot.
+    if not _RUNNING_TESTS:
+        if RALLY_SITE_URL.startswith(("http://127.0.0.1", "http://localhost")):
+            raise ImproperlyConfigured(
+                "RALLY_EMAIL_LIVE is on but RALLY_SITE_URL is still the local default "
+                f"({RALLY_SITE_URL}). Verification links would point at the reader's "
+                "own computer. Set RALLY_SITE_URL to the public address of the site."
+            )
+        for _name in ("RALLY_SMTP_USER", "RALLY_SMTP_PASSWORD"):
+            if not _env(_name):
+                raise ImproperlyConfigured(
+                    f"RALLY_EMAIL_LIVE is on but {_name} is not set, so every send "
+                    "would be refused by the provider."
+                )
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 

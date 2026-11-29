@@ -21,22 +21,56 @@
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="{% url 'home' %}">Rally</a>
+    {% comment %}
+      Left: the mark and the name. Centre: where to go. Right: who you are, and the
+      light/dark switch. The avatar is drawn from the player's own initials, not an
+      uploaded photo - there is no photo field in M2 and inventing one would need an
+      artefact change (AGENTS.md section 8). The name is a public profile field; no
+      address appears here (rule 6, FE-2).
+    {% endcomment %}
+    <a class="brand" href="{% url 'home' %}">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <circle cx="16" cy="16" r="15" class="brand-mark-disc"/>
+        <path d="M11 22 L21 10" class="brand-mark-shaft"/>
+        <ellipse cx="22.5" cy="8.5" rx="5" ry="3.4"
+                 transform="rotate(-40 22.5 8.5)" class="brand-mark-head"/>
+        <circle cx="10" cy="23" r="2.1" class="brand-mark-shuttle"/>
+      </svg>
+      <span class="brand-word">Rally</span>
+    </a>
+
     {% if viewer %}
-      <a class="nav-link" href="{% url 'search' %}">Find players</a>
-      <a class="nav-link nav-link--tight" href="{% url 'games' %}">Games</a>
-      <a class="nav-link nav-link--tight" href="{% url 'conversations' %}">Messages{% if unread_messages %}
-        <span class="badge">{{ unread_messages }}</span>{% endif %}</a>
-      <a class="nav-link nav-link--tight" href="{% url 'notifications' %}">Notifications{% if unread_notifications %}
-        <span class="badge">{{ unread_notifications }}</span>{% endif %}</a>
-      <button type="button" id="theme-toggle" class="theme-toggle" hidden>Dark</button>
-      <form class="sign-out" method="post" action="{% url 'sign_out' %}">
-        {% csrf_token %}
-        <button type="submit" class="link-button">Sign out</button>
-      </form>
+      <nav class="site-nav" aria-label="Main">
+        <a class="nav-link" href="{% url 'search' %}">Find players</a>
+        <a class="nav-link" href="{% url 'games' %}">Games</a>
+        <a class="nav-link" href="{% url 'conversations' %}">Messages{% if unread_messages %}
+          <span class="badge">{{ unread_messages }}</span>{% endif %}</a>
+        <a class="nav-link" href="{% url 'notifications' %}">Notifications{% if unread_notifications %}
+          <span class="badge">{{ unread_notifications }}</span>{% endif %}</a>
+      </nav>
     {% else %}
-      <button type="button" id="theme-toggle" class="theme-toggle" hidden>Dark</button>
+      <nav class="site-nav" aria-label="Main"></nav>
     {% endif %}
+
+    <div class="header-end">
+      <button type="button" id="theme-toggle" class="theme-toggle" hidden>Dark</button>
+
+      {% if viewer %}
+        <div class="account">
+          {% comment %}
+            The defaults matter: if the context processor is ever missing, the slot
+            still shows rather than collapsing into nothing.
+          {% endcomment %}
+          <span class="avatar" aria-hidden="true">{{ account_initials|default:"&middot;" }}</span>
+          <a class="account-name" href="{% url 'profile' %}">{{ account_name|default:"Account" }}</a>
+          <span class="account-divider" aria-hidden="true"></span>
+          <form method="post" action="{% url 'sign_out' %}">
+            {% csrf_token %}
+            <button type="submit" class="account-signout">Sign out</button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
   </header>
 
   <main class="page">

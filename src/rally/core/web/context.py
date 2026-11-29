@@ -36,3 +36,29 @@ def unread_messages(request) -> dict:
     from rally.modules.messaging.api import facade as messaging
 
     return {"unread_messages": messaging.unread_count(seen.account_id)}
+
+
+def account_summary(request) -> dict:
+    """The signed-in player's own name and initials, for the header.
+
+    Composed here because the name is M2's and the session is M1's; Platform is where
+    the two meet (rule 14). It is the player's **own** display name — a public field
+    (PRD §12.2) — and never their email, which stays inside M1 (rule 6).
+
+    A player who has not saved a profile yet has no name, so the header falls back to
+    "Your account" rather than showing a blank or, worse, an address.
+    """
+    seen = getattr(request, "viewer", None)
+    if seen is None:
+        return {"account_name": "", "account_initials": ""}
+
+    from rally.modules.profiles.api import facade as profiles
+
+    own = profiles.get_own_profile(seen.account_id)
+    name = (getattr(own, "display_name", "") or "").strip()
+    if not name:
+        return {"account_name": "Your account", "account_initials": "?"}
+
+    parts = [word for word in name.split() if word]
+    initials = (parts[0][0] + parts[-1][0]) if len(parts) > 1 else parts[0][:2]
+    return {"account_name": name, "account_initials": initials.upper()}
