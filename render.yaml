@@ -34,7 +34,22 @@ services:
 
     # waitress, not runserver. runserver is a development server and stops serving
     # /static/ entirely once DEBUG is off.
-    startCommand: waitress-serve --listen=0.0.0.0:$PORT --threads=8 rally.wsgi:application
+    #
+    # --trusted-proxy is not optional here. Waitress DELETES every X-Forwarded-* header
+    # it does not trust (clear_untrusted_proxy_headers defaults to true), so without it
+    # Django never sees X-Forwarded-Proto: https, believes each request arrived over
+    # plain HTTP, and SECURE_SSL_REDIRECT sends the browser to the same HTTPS URL it is
+    # already on - an endless redirect, which is what ERR_TOO_MANY_REDIRECTS is.
+    #
+    # Trusting "*" is safe only because nothing but Render's own proxy can reach this
+    # process: the instance is not publicly routable. Never do this on an open port.
+    # Exactly one --trusted-proxy-headers. The option does not accumulate: passing it
+    # several times keeps only the last, and a comma-separated list is rejected
+    # outright. x-forwarded-proto is the only one this app needs.
+    startCommand: >-
+      waitress-serve --listen=0.0.0.0:$PORT --threads=8
+      --trusted-proxy='*' --trusted-proxy-headers=x-forwarded-proto
+      rally.wsgi:application
 
     healthCheckPath: /sign-in/
 
