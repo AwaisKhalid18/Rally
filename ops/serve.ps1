@@ -41,6 +41,10 @@ $env:PYTHONPATH = "src"
 $env:RALLY_DEBUG = "0"
 $env:RALLY_ALLOWED_HOSTS = $AllowedHosts
 $env:RALLY_SSL_REDIRECT = if ($SslRedirect) { "1" } else { "0" }
+# Secure cookies are the default once DEBUG is off, which is right everywhere except
+# here: a local run over plain HTTP would set a Secure cookie the browser then refuses
+# to send back, and sign-in would appear to succeed and then do nothing.
+$env:RALLY_SECURE_COOKIES = if ($SslRedirect) { "1" } else { "0" }
 
 if (-not $env:RALLY_SECRET_KEY) {
     Write-Host "RALLY_SECRET_KEY is not set." -ForegroundColor Yellow

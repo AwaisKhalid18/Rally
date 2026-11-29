@@ -254,7 +254,12 @@ LANGUAGE_CODE = "en-gb"
 
 # --- Sessions and CSRF (ADR-008 S-05) ---------------------------------------
 
-_SECURE_COOKIES = _flag("RALLY_SECURE_COOKIES", "0")
+# Secure by default once DEBUG is off. This block runs AFTER the hardening block above,
+# so a plain "0" default here silently overwrote the SESSION_COOKIE_SECURE = True set
+# there - the session cookie would have gone over plain HTTP in production, against
+# ADR-008 S-05. Still overridable, because a local run with DEBUG off but no TLS needs
+# them off or no one can sign in (ops/serve.ps1 sets it).
+_SECURE_COOKIES = _flag("RALLY_SECURE_COOKIES", "0" if DEBUG else "1")
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_SECURE = _SECURE_COOKIES
