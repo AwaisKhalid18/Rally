@@ -23,12 +23,14 @@ services:
 
     # collectstatic runs here, not at boot: WhiteNoise serves what it produces, and a
     # missing static file should fail the build rather than 404 at a player.
+    # Migrations run here too, not in preDeployCommand: pre-deploy commands need a paid
+    # instance type, and on the free plan the blueprint is rejected outright. Build runs
+    # once per deploy and has the service's environment, so this is the right place -
+    # putting it in startCommand would re-run it on every cold start instead.
     buildCommand: |
       pip install -r requirements.txt
+      python manage.py migrate --noinput
       python manage.py collectstatic --noinput
-
-    # Migrations run before the server accepts traffic.
-    preDeployCommand: python manage.py migrate --noinput
 
     # waitress, not runserver. runserver is a development server and stops serving
     # /static/ entirely once DEBUG is off.
@@ -41,6 +43,11 @@ services:
       # this `rally.wsgi` cannot be imported at all.
       - key: PYTHONPATH
         value: src
+
+      # Django 6.1 needs Python 3.12 or newer. Render's default moves over time, and a
+      # default older than that fails at import with a message that does not say so.
+      - key: PYTHON_VERSION
+        value: "3.12.8"
 
       - key: RALLY_DEBUG
         value: "0"
