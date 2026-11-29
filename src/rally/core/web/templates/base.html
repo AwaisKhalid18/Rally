@@ -4,7 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Rally{% endblock %}</title>
+  <script>
+    /* Applied before paint, so a dark page never flashes light first. Inline because
+       an external file would arrive too late to prevent it. Presentation only. */
+    (function () {
+      try {
+        var t = localStorage.getItem("rally-theme");
+        if (t === "dark" || t === "light") {
+          document.documentElement.setAttribute("data-theme", t);
+        }
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="{% static 'css/rally.css' %}">
+  <script src="{% static 'js/theme.js' %}" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -16,10 +29,13 @@
         <span class="badge">{{ unread_messages }}</span>{% endif %}</a>
       <a class="nav-link nav-link--tight" href="{% url 'notifications' %}">Notifications{% if unread_notifications %}
         <span class="badge">{{ unread_notifications }}</span>{% endif %}</a>
+      <button type="button" id="theme-toggle" class="theme-toggle" hidden>Dark</button>
       <form class="sign-out" method="post" action="{% url 'sign_out' %}">
         {% csrf_token %}
         <button type="submit" class="link-button">Sign out</button>
       </form>
+    {% else %}
+      <button type="button" id="theme-toggle" class="theme-toggle" hidden>Dark</button>
     {% endif %}
   </header>
 

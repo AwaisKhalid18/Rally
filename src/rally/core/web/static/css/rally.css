@@ -24,17 +24,22 @@
   --lime-ink: #0d2e26;
 
   --paper: #fffefb;
-  --surface: #f7f7f2;
-  --surface-sunk: #eef1ec;
-  --line: #e4e8e3;
-  --line-strong: #d3dad6;
+  /* A soft mint page rather than off-white: it belongs to the forest palette, and
+     white cards read as cards against it (1.36:1) instead of melting into it. Checked
+     with the photo layer over it, which is what the eye actually sees. */
+  --surface: #e9f1ea;
+  /* Chips and pills sit on white cards, so this is darker than the page, not lighter.
+     At the old value they would have glowed rather than receded. */
+  --surface-sunk: #e4ece5;
+  --line: #dbe4dc;
+  --line-strong: #c6d2c8;
 
   --ink: #10211b;
   /* Darkened when the photo went behind the page: the old values measured 4.3:1
      and 2.3:1 over its darker areas, under the 4.5:1 AA body threshold and the
      3:1 one for secondary text. These measure 5.3:1 and 3.1:1 at the worst spot. */
   --ink-soft: #4f5d57;
-  --ink-faint: #72807a;
+  --ink-faint: #6b7973;
   --on-dark: #f4f7f2;
   --on-dark-soft: #a9bcb2;
 
@@ -538,17 +543,46 @@ fieldset.field legend { padding: 0 var(--space-2); }
 }
 .invitation-facts dd, .player-facts dd { margin: 0; }
 
-.home-links { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.home-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
 .home-links li {
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  /* Roomier in both directions: more air inside, and a floor on the height so a
+     one-line entry is the same size as a two-line one and the grid stays even. */
+  padding: var(--space-4);
+  min-height: 7rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   color: var(--ink-soft);
-  font-size: 0.9375rem;
+  font-size: 1rem;
+  line-height: 1.5;
+  box-shadow: var(--shadow-card);
+  transition: border-color 120ms ease, transform 120ms ease;
 }
-.home-links a { font-weight: 650; color: var(--forest); text-decoration: none; }
+.home-links li:hover { border-color: var(--green); transform: translateY(-2px); }
+/* The name on its own line, the description under it, so the pair reads as a card
+   rather than a sentence that happens to start with a link. */
+.home-links a {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 650;
+  letter-spacing: -0.012em;
+  color: var(--forest);
+  text-decoration: none;
+}
 .home-links a:hover { color: var(--green); text-decoration: underline; }
+:root[data-theme="dark"] .home-links li:hover,
+:root:not([data-theme="light"]) .home-links li:hover { border-color: var(--lime); }
 
 /* ------------------------------------------------------- feature extras ---- */
 
@@ -635,7 +669,7 @@ fieldset.field legend { padding: 0 var(--space-2); }
   .page { padding-top: var(--space-5); }
   .hero { padding: var(--space-6) var(--space-5); }
   .band { padding: var(--space-6) var(--space-5); }
-  .home-links { grid-template-columns: repeat(2, 1fr); }
+  .home-links { grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); }
 }
 
 @media (min-width: 56rem) {
@@ -647,3 +681,123 @@ fieldset.field legend { padding: 0 var(--space-2); }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* ------------------------------------------------------------ dark mode ---- */
+/*
+   The same palette after dark: the forest greens become the page rather than only
+   the bands, and the lime does the lifting.
+
+   Two selectors, deliberately. The media query follows the operating system, but
+   only when the player has not chosen for themselves - `:root:not([data-theme="light"])`
+   lets an explicit "light" win over a dark OS. The attribute selector is the explicit
+   choice. Every value below was measured over the photo layer, which is at a higher
+   opacity here because a dark picture on a dark page is invisible at 9%.
+*/
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #122e26;
+    --surface: #0b1f19;
+    --surface-sunk: #193a30;
+    --line: #22463a;
+    --line-strong: #2d5546;
+
+    --ink: #e9f1ea;
+    --ink-soft: #b4c6bc;
+    --ink-faint: #92a69b;
+
+    --green: #3f9c70;
+    --green-deep: #4fae7f;
+    --danger: #f0a39b;
+    --danger-bg: #3a1f1c;
+    --notice: #e8cf8a;
+    --notice-bg: #342a14;
+
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.28);
+    --shadow-float: 0 2px 6px rgba(0, 0, 0, 0.35), 0 18px 48px rgba(0, 0, 0, 0.45);
+  }
+  :root:not([data-theme="light"]) body::before { opacity: 0.16; }
+  /* On a dark page the solid green button loses its edge, so the lime takes over as
+     the primary action, as it already does inside the hero. */
+  :root:not([data-theme="light"]) .button {
+    background: var(--lime);
+    border-color: var(--lime);
+    color: var(--lime-ink);
+  }
+  :root:not([data-theme="light"]) .button:hover {
+    background: var(--lime-deep);
+    border-color: var(--lime-deep);
+  }
+  :root:not([data-theme="light"]) .button--ghost {
+    background: transparent;
+    border-color: var(--line-strong);
+    color: var(--ink);
+  }
+  :root:not([data-theme="light"]) a,
+  :root:not([data-theme="light"]) .link-button,
+  :root:not([data-theme="light"]) .home-links a,
+  :root:not([data-theme="light"]) .conversation-who { color: var(--lime); }
+  :root:not([data-theme="light"]) .brand { color: var(--ink); }
+  :root:not([data-theme="light"]) .site-footer { background: #071612; }
+  :root:not([data-theme="light"]) .status--accepted,
+  :root:not([data-theme="light"]) .status--confirmed { background: var(--lime); color: var(--lime-ink); }
+  :root:not([data-theme="light"]) .distance { background: #16352a; color: #9ad4a8; }
+}
+
+/* The explicit choice. Same values; repeated rather than shared, because a CSS
+   variable cannot carry a whole ruleset and S-03 rules out a preprocessor. */
+:root[data-theme="dark"] {
+  --paper: #122e26;
+  --surface: #0b1f19;
+  --surface-sunk: #193a30;
+  --line: #22463a;
+  --line-strong: #2d5546;
+
+  --ink: #e9f1ea;
+  --ink-soft: #b4c6bc;
+  --ink-faint: #92a69b;
+
+  --green: #3f9c70;
+  --green-deep: #4fae7f;
+  --danger: #f0a39b;
+  --danger-bg: #3a1f1c;
+  --notice: #e8cf8a;
+  --notice-bg: #342a14;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.28);
+  --shadow-float: 0 2px 6px rgba(0, 0, 0, 0.35), 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+:root[data-theme="dark"] body::before { opacity: 0.16; }
+:root[data-theme="dark"] .button {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: var(--lime-ink);
+}
+:root[data-theme="dark"] .button:hover { background: var(--lime-deep); border-color: var(--lime-deep); }
+:root[data-theme="dark"] .button--ghost {
+  background: transparent;
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+:root[data-theme="dark"] a,
+:root[data-theme="dark"] .link-button,
+:root[data-theme="dark"] .home-links a,
+:root[data-theme="dark"] .conversation-who { color: var(--lime); }
+:root[data-theme="dark"] .brand { color: var(--ink); }
+:root[data-theme="dark"] .site-footer { background: #071612; }
+:root[data-theme="dark"] .status--accepted,
+:root[data-theme="dark"] .status--confirmed { background: var(--lime); color: var(--lime-ink); }
+:root[data-theme="dark"] .distance { background: #16352a; color: #9ad4a8; }
+
+/* The switch itself. */
+.theme-toggle {
+  margin-left: var(--space-3);
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.theme-toggle:hover { border-color: var(--ink-faint); color: var(--ink); }
