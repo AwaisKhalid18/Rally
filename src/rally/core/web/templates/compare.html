@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Compare players{% endblock %}
 {% block content %}
-<span class="eyebrow">Side by side</span>
-<h1>Compare players</h1>
+<header class="page-head">
+  <span class="eyebrow">Side by side</span>
+  <h1>Compare players</h1>
+</header>
 
 {% if errors.players %}
   <p class="error">{{ errors.players }}</p>

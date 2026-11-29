@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Your invitations{% endblock %}
 {% block content %}
-<span class="eyebrow">Sent and received</span>
-<h1>Your invitations</h1>
+<header class="page-head">
+  <span class="eyebrow">Sent and received</span>
+  <h1>Your invitations</h1>
+</header>
 
 <h2>Received</h2>
 {% include "_invitation_rows.html" with rows=received empty_reason="No one has invited you yet." %}

@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Your favorites{% endblock %}
 {% block content %}
-<span class="eyebrow">Saved players</span>
-<h1>Your favorite players</h1>
+<header class="page-head">
+  <span class="eyebrow">Saved players</span>
+  <h1>Your favorite players</h1>
+</header>
 
 {% if favorites %}
   <p class="lead">{{ count }} of {{ maximum }}. These are the players you saved. What

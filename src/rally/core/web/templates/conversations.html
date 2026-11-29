@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Your messages{% endblock %}
 {% block content %}
-<span class="eyebrow">Arrange the details</span>
-<h1>Your messages</h1>
+<header class="page-head">
+  <span class="eyebrow">Arrange the details</span>
+  <h1>Your messages</h1>
+</header>
 
 {% if conversations %}
   <p class="lead">You can message the players you have a confirmed game with.</p>

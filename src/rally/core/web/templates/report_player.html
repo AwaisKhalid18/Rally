@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Report a player{% endblock %}
 {% block content %}
-<h1>Report {{ player.display_name }}</h1>
+<header class="page-head">
+  <h1>Report {{ player.display_name }}</h1>
+</header>
 
 <p class="lead">Choose what happened. You can add details if you want to, but you do not
 have to. The report goes to the people who run Rally for review. {{ player.display_name }}

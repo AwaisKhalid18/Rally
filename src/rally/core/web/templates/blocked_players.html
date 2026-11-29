@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Blocked players{% endblock %}
 {% block content %}
-<span class="eyebrow">Staying safe</span>
-<h1>Players you have blocked</h1>
+<header class="page-head">
+  <span class="eyebrow">Staying safe</span>
+  <h1>Players you have blocked</h1>
+</header>
 
 {% if blocked %}
   <ul class="blocked">

@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% block title %}{% if existing %}Edit a saved search{% else %}Save a search{% endif %}{% endblock %}
 {% block content %}
-<h1>{% if existing %}Edit "{{ existing.name }}"{% else %}Save a search{% endif %}</h1>
+<header class="page-head">
+  <h1>{% if existing %}Edit "{{ existing.name }}"{% else %}Save a search{% endif %}</h1>
+</header>
 
 <p class="lead">Saving does not run anything. You run it when you want it.</p>
 

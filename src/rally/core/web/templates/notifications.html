@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Your notifications{% endblock %}
 {% block content %}
-<span class="eyebrow">What happened</span>
-<h1>Your notifications</h1>
+<header class="page-head">
+  <span class="eyebrow">What happened</span>
+  <h1>Your notifications</h1>
+</header>
 
 {% if notifications %}
   {% if unread_count %}

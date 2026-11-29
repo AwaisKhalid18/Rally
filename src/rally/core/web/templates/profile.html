@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Your profile{% endblock %}
 {% block content %}
-<span class="eyebrow">Your details</span>
-<h1>Your profile</h1>
+<header class="page-head">
+  <span class="eyebrow">Your details</span>
+  <h1>Your profile</h1>
+</header>
 
 {% if is_complete %}
   <p class="lead">Your profile is complete, so other players can find you in search.</p>

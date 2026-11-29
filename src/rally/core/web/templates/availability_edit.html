@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Edit a playing time{% endblock %}
 {% block content %}
-<h1>Edit a playing time</h1>
+<header class="page-head">
+  <h1>Edit a playing time</h1>
+</header>
 
 <form method="post" action="{% url 'availability_edit' slot_id %}" novalidate>
   {% csrf_token %}

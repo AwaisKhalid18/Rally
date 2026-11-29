@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Invitation{% endblock %}
 {% block content %}
-<h1>Invitation</h1>
+<header class="page-head">
+  <h1>Invitation</h1>
+</header>
 
 <dl class="invitation-facts">
   <dt>{% if invitation.direction == "sent" %}To{% else %}From{% endif %}</dt>

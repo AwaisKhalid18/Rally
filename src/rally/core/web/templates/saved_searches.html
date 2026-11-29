@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Your saved searches{% endblock %}
 {% block content %}
-<span class="eyebrow">Saved criteria</span>
-<h1>Your saved searches</h1>
+<header class="page-head">
+  <span class="eyebrow">Saved criteria</span>
+  <h1>Your saved searches</h1>
+</header>
 
 {% if searches %}
   <p class="lead">{{ count }} of {{ maximum }}. Reuse one without typing the criteria

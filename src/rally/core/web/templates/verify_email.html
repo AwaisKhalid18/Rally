@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Verify your email address{% endblock %}
 {% block content %}
-<h1>Verify your email address</h1>
+<header class="page-head">
+  <h1>Verify your email address</h1>
+</header>
 
 {% if outcome == "confirm" %}
   <p class="lead">Press Confirm to verify this email address.</p>

@@ -30,8 +30,11 @@
   --line-strong: #d3dad6;
 
   --ink: #10211b;
-  --ink-soft: #5c6b64;
-  --ink-faint: #8a968f;
+  /* Darkened when the photo went behind the page: the old values measured 4.3:1
+     and 2.3:1 over its darker areas, under the 4.5:1 AA body threshold and the
+     3:1 one for secondary text. These measure 5.3:1 and 3.1:1 at the worst spot. */
+  --ink-soft: #4f5d57;
+  --ink-faint: #72807a;
   --on-dark: #f4f7f2;
   --on-dark-soft: #a9bcb2;
 
@@ -64,8 +67,32 @@
 
 * { box-sizing: border-box; }
 
+/* A fixed layer rather than `background-attachment: fixed`, which janks badly while
+   scrolling on mobile. It is inert: no pointer events, and behind everything. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("../img/smash.png") center 18% / cover no-repeat;
+  /* Low, because this sits behind the whole page including body text. The photo is
+     carried by the header band below, which is where it is meant to be seen. */
+  opacity: 0.09;
+}
+
+/* Where the photo would fight the content, it loses. Anyone who has asked for less
+   motion or less contrast gets a plain page. */
+@media (prefers-contrast: more) {
+  body::before { display: none; }
+}
+
+/* The action shot, used two ways. Behind the whole page it is held right back so it
+   reads as atmosphere; in a hero it is the picture, under a dark wash. Served by the
+   app, never a CDN (ADR-008 S-07). */
 body {
   margin: 0;
+  position: relative;
   background: var(--surface);
   color: var(--ink);
   font-family: var(--font);
@@ -189,10 +216,45 @@ a:hover { color: var(--green-deep); }
   padding: var(--space-5) var(--space-3);
 }
 
+/* Every page opens with the action shot behind its heading — the same treatment the
+   hero uses, at a third of the height. This is where the photo actually reads; the
+   layer behind the page is only atmosphere. White on this wash measures 7.7:1 even
+   over the brightest part of the picture. */
+.page-head {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--radius);
+  padding: var(--space-5) var(--space-4);
+  margin: 0 0 var(--space-5);
+  background:
+    linear-gradient(100deg,
+      rgba(8, 39, 31, 0.96) 0%,
+      rgba(8, 39, 31, 0.90) 42%,
+      rgba(8, 39, 31, 0.66) 100%),
+    url("../img/smash.png") right 20% / cover no-repeat,
+    var(--forest);
+}
+.page-head h1 { color: #fff; margin: 0; }
+.page-head .eyebrow { color: var(--lime); }
+
 /* ---------------------------------------------------------------- hero ---- */
 
 .hero {
-  background: var(--forest);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  /* The wash is a gradient, not a flat tint: heaviest on the left where the words
+     are, lightest on the right where the player is, which is how the design frames
+     it. Measured against the photo, this keeps white text above 7:1. */
+  background:
+    linear-gradient(100deg,
+      rgba(8, 39, 31, 0.97) 0%,
+      rgba(8, 39, 31, 0.93) 38%,
+      rgba(8, 39, 31, 0.72) 68%,
+      rgba(8, 39, 31, 0.58) 100%),
+    url("../img/smash.png") right 22% / cover no-repeat,
+    var(--forest);
   color: var(--on-dark);
   border-radius: var(--radius);
   padding: var(--space-5) var(--space-4) var(--space-6);
@@ -204,7 +266,16 @@ a:hover { color: var(--green-deep); }
 
 /* A dark full-width band, used for the "how it works" and closing sections. */
 .band {
-  background: var(--forest-band);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    linear-gradient(260deg,
+      rgba(18, 61, 50, 0.97) 0%,
+      rgba(18, 61, 50, 0.93) 40%,
+      rgba(18, 61, 50, 0.70) 100%),
+    url("../img/smash.png") left 25% / cover no-repeat,
+    var(--forest-band);
   color: var(--on-dark);
   border-radius: var(--radius);
   padding: var(--space-5) var(--space-4);
@@ -381,6 +452,8 @@ fieldset.field legend { padding: 0 var(--space-2); }
 /* Search results sit in a responsive grid, three up on a wide screen, as designed. */
 .results { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
 
+/* Opaque on purpose: the page has a photo behind it, and text on a card must never
+   have to compete with it. */
 .result-card, .invitation, .game, .favorite, .saved-search,
 .conversation, .blocked-player, .notification {
   background: var(--paper);

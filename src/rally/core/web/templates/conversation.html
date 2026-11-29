@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Messages with {{ other_name }}{% endblock %}
 {% block content %}
-<h1>{{ other_name }}</h1>
+<header class="page-head">
+  <h1>{{ other_name }}</h1>
+</header>
 
 <ul class="thread">
   {% for message in thread %}
