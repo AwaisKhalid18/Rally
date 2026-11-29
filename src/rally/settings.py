@@ -181,16 +181,62 @@ STORAGES = {
 
 # --- Database ---------------------------------------------------------------
 
-DATABASES = {
-    "default": {
+def _database_from_url(url: str) -> dict | None:
+    """Read a `postgres://user:pass@host:port/name` URL, the way hosts hand it out.
+
+    Managed Postgres (Render, Neon, Railway, Heroku) gives one DATABASE_URL rather
+    than five variables, so without this a deployment has to take the URL apart by
+    hand and will eventually get it wrong. Standard library only: `requirements.txt`
+    may not grow without an ADR (rule 10), so no dj-database-url.
+    """
+    from urllib.parse import unquote, urlparse
+
+    parsed = urlparse(url)
+    if parsed.scheme not in ("postgres", "postgresql"):
+        raise ImproperlyConfigured(
+            f"DATABASE_URL must be a postgres:// URL, not {parsed.scheme or 'nothing'}://. "
+            "Rally runs on PostgreSQL only (ADR-002)."
+        )
+    name = (parsed.path or "").lstrip("/")
+    if not name or not parsed.hostname:
+        raise ImproperlyConfigured("DATABASE_URL is missing a host or a database name.")
+
+    settings = {
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": _env("RALLY_DB_NAME", "rally"),
-        "USER": _env("RALLY_DB_USER", "rally"),
-        "PASSWORD": _env("RALLY_DB_PASSWORD", "rally"),
-        "HOST": _env("RALLY_DB_HOST", "127.0.0.1"),
-        "PORT": _env("RALLY_DB_PORT", "5432"),
+        "NAME": name,
+        # The password may legitimately contain @ or /, so it arrives percent-encoded.
+        "USER": unquote(parsed.username or ""),
+        "PASSWORD": unquote(parsed.password or ""),
+        "HOST": parsed.hostname,
+        "PORT": str(parsed.port or 5432),
     }
-}
+    # Managed Postgres is reached over the public internet, so TLS is not optional.
+    # `require` is the weakest setting that still encrypts; a provider needing more
+    # can say so with RALLY_DB_SSLMODE.
+    sslmode = _env("RALLY_DB_SSLMODE", "require")
+    if sslmode:
+        settings["OPTIONS"] = {"sslmode": sslmode}
+    return settings
+
+
+_database_url = _env("DATABASE_URL")
+if _database_url:
+    DATABASES = {"default": _database_from_url(_database_url)}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": _env("RALLY_DB_NAME", "rally"),
+            "USER": _env("RALLY_DB_USER", "rally"),
+            "PASSWORD": _env("RALLY_DB_PASSWORD", "rally"),
+            "HOST": _env("RALLY_DB_HOST", "127.0.0.1"),
+            "PORT": _env("RALLY_DB_PORT", "5432"),
+        }
+    }
+
+# A connection per request is wasteful when the database is a network hop away.
+DATABASES["default"]["CONN_MAX_AGE"] = int(_env("RALLY_DB_CONN_MAX_AGE", "60"))
+DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
 
 # M1 Identity owns the account table and the credential policy.
 AUTH_USER_MODEL = "identity.Account"

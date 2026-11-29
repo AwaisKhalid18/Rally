@@ -1,0 +1,80 @@
+name: worker
+
+# Rally's worker is a second process: it sends the queued email and refreshes the
+# status of expired invitations. Free hosting plans give one web process and no
+# background worker, so it runs here on a schedule instead.
+#
+# This is sound rather than a bodge, and only because of how the system was designed:
+# ADR-005 made expiry authoritative **at commit time**, so an expired invitation can
+# never be accepted whatever the worker is doing. A gap between runs makes the
+# *display* stale and nothing worse. Email is simply delayed by up to the interval.
+#
+# It needs DATABASE_URL as a repository secret:
+#   Settings -> Secrets and variables -> Actions -> New repository secret
+# That must be a database reachable from the public internet — a managed one such as
+# Neon or Render, not a laptop.
+#
+# If no secret is set the job exits quietly, so a fork or a clone does not fail.
+
+on:
+  schedule:
+    # Every ten minutes. GitHub's scheduler is best-effort and can run late under
+    # load; nothing here depends on punctuality.
+    - cron: "*/10 * * * *"
+  # So it can be run by hand from the Actions tab, which is what a demo wants.
+  workflow_dispatch:
+
+# A long run must not overlap the next tick and dispatch the same row twice. The
+# outbox claims rows FOR UPDATE SKIP LOCKED so a double run is safe anyway, but not
+# queueing them is tidier.
+concurrency:
+  group: rally-worker
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    name: Dispatch email and expire invitations
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    env:
+      PYTHONPATH: src
+      RALLY_DEBUG: "0"
+      RALLY_SECRET_KEY: ${{ secrets.RALLY_SECRET_KEY || 'worker-only-not-serving-anything' }}
+      # The worker serves no HTTP, so the hostname is a formality the guard still wants.
+      RALLY_ALLOWED_HOSTS: worker.invalid
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      RALLY_TIME_ZONE: Asia/Karachi
+      # Email is only actually sent when both of these are set; otherwise the console
+      # backend prints it into the job log and nothing leaves GitHub (G-14).
+      RALLY_EMAIL_LIVE: ${{ secrets.RALLY_EMAIL_LIVE }}
+      RALLY_SMTP_USER: ${{ secrets.RALLY_SMTP_USER }}
+      RALLY_SMTP_PASSWORD: ${{ secrets.RALLY_SMTP_PASSWORD }}
+      RALLY_FROM_EMAIL: ${{ secrets.RALLY_FROM_EMAIL }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Is a database configured?
+        id: check
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "DATABASE_URL is not set; nothing to sweep."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Sweep once
+        if: steps.check.outputs.configured == 'true'
+        # --once: dispatch what is due, expire what has passed, then exit. The long
+        # running form would hold a job open and burn the free minutes.
+        run: python manage.py run_worker --once
