@@ -13,7 +13,12 @@ services:
     name: rally
     runtime: python
     plan: free
-    region: singapore          # nearest to the pilot city
+    # MUST match the Neon project's region. The database is in AWS US East 2
+    # (Ohio), and a web service on the other side of the Pacific would pay ~200ms
+    # each way on every query - several times per page. Co-location matters far
+    # more here than being near the pilot city, because the players' latency to
+    # the web service is one hop while the app's latency to the database is many.
+    region: ohio
     branch: main
 
     # collectstatic runs here, not at boot: WhiteNoise serves what it produces, and a
