@@ -57,12 +57,14 @@ services:
       - key: RALLY_SECRET_KEY
         generateValue: true
 
-      # Render supplies the hostname. The app refuses to start without one.
+      # A leading dot is Django's own subdomain wildcard: it accepts any host ending in
+      # .onrender.com and rejects everything else, which is what Host-header checking is
+      # for. The obvious spelling - fromService with property: host, pointing at this
+      # same service - does NOT work: a service cannot resolve its own hostname during
+      # its first deploy, so the variable arrives empty and the app refuses to boot.
+      # Add your own domain here as a second comma-separated entry if you attach one.
       - key: RALLY_ALLOWED_HOSTS
-        fromService:
-          type: web
-          name: rally
-          property: host
+        value: .onrender.com
 
       # Render terminates TLS and forwards X-Forwarded-Proto, which settings.py trusts.
       - key: RALLY_SSL_REDIRECT
