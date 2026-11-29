@@ -100,6 +100,26 @@ The range is half-open, so **back-to-back games do not conflict**. The insert ru
 savepoint, so losing the race to the constraint leaves the transaction usable and the
 player still gets a sentence rather than an `IntegrityError`.
 
+### And when the database deadlocks (A-28)
+
+Two acceptances inserting participant rows at the same instant can **deadlock** inside
+the exclusion constraint's index, and PostgreSQL aborts one of them. The invariant is
+never in danger — that is the constraint doing its job — but the loser's transaction is
+dead, so the savepoint above cannot rescue it and a raw `OperationalError` would reach
+the player as a 500. AGENTS.md §5 is explicit that a rejected accept returns the domain
+reason and **never** a raw database error.
+
+So `accept()` retries the whole transaction **once**. By then the winner has committed,
+and the ordinary overlap check answers with a sentence. Once only: a second deadlock
+would mean something other than this race, and retrying forever turns a conflict into a
+hang. Anything that is not a deadlock is re-raised untouched.
+
+It appears in roughly one full suite run in eight, so it cannot be tested by running
+the race again and hoping. The three tests **inject** the deadlock instead: one proves
+the retry happens and succeeds, one lets the other acceptance win in between and proves
+the loser is told *"You already have a confirmed game that overlaps that time"*, and one
+proves an unrelated `OperationalError` still surfaces.
+
 Cancelled participations are outside the constraint, so cancelling a game frees the time
 immediately without any slot being written (G-10).
 
